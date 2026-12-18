@@ -47,6 +47,9 @@
   .bbtn { flex: 1; min-height: 52px; border: 0; border-radius: 14px; background: #f1f3f5; font-size: 15px; color: #212529;
           display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; }
   .bbtn .ic { font-size: 20px; line-height: 1; }
+  #editBar .btns { gap: 6px; }
+  #editBar .bbtn { font-size: 13px; padding: 4px 2px; }
+  #editBar .bbtn.main { font-size: 15px; flex: 1.3; }
   .bbtn.main { flex: 1.6; background: var(--accent); color: #fff; font-weight: 700; font-size: 17px; }
   .bbtn:disabled { opacity: .5; }
   .bbtn:active { filter: brightness(.92); }
@@ -131,7 +134,8 @@
     <button class="zbtn" id="zIn">+</button>
   </div>
   <div class="btns">
-    <button class="bbtn" id="reset"><span class="ic">⟲</span>จัดกลาง</button>
+    <button class="bbtn" id="rot"><span class="ic">↻</span>หมุน</button>
+    <button class="bbtn" id="reset"><span class="ic">⊕</span>จัดกลาง</button>
     <button class="bbtn" id="change"><span class="ic">⇄</span>เปลี่ยน</button>
     <button class="bbtn" id="dup"><span class="ic">⧉</span>ทำซ้ำ</button>
     <button class="bbtn" id="del"><span class="ic">🗑</span>ลบ</button>
@@ -180,11 +184,18 @@
     <div class="lb">ผู้สั่ง</div>
     <input type="text" id="who" placeholder="ชื่อพนักงาน" maxlength="40">
   </div>
+  <div class="field">
+    <div class="lb">วิธีปริ้น</div>
+    <div class="seg" id="methodSeg">
+      <button data-v="auto">อัตโนมัติ</button><button data-v="dialog">หน้าต่างปริ้น</button><button data-v="pdf">แชร์ PDF</button>
+    </div>
+  </div>
   <div class="act">
     <button id="test">ปริ้นหน้าทดสอบขอบ</button>
     <button id="clear" class="warn">ล้างรูปทั้งหมด</button>
   </div>
-  <div class="hint">แตะรูปเพื่อเลือก แล้วลากเพื่อขยับ ใช้สองนิ้วถ่างหรือแถบด้านล่างเพื่อซูม<br>
+  <div class="hint">แตะรูปเพื่อเลือก กดหมุนได้ทีละ 90° แล้วลากเพื่อขยับ ใช้สองนิ้วถ่างหรือแถบด้านล่างเพื่อซูม<br>
+    iPhone: กดปริ้นแล้วจะขึ้นหน้าแชร์ ให้เลือก "พิมพ์" (Print)<br>
     ตอนปริ้น เลือกเครื่อง Brother DCP-T430W ขนาดกระดาษให้ตรงกับที่ตั้งไว้ สเกล 100% และปิดหัว/ท้ายกระดาษ</div>
 </div>
 
@@ -203,7 +214,7 @@
 
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem('pp_settings') || '{}'); } catch (e) { saved = {}; }
-  const S = Object.assign({ paper: 'A4', ori: 'p', w: 64, h: 93, pad: 5, gap: 2 }, saved);
+  const S = Object.assign({ paper: 'A4', ori: 'p', w: 64, h: 93, pad: 5, gap: 2, method: 'auto' }, saved);
   let photos = [];         // {name, url, w, h, zoom, ox, oy}  ox/oy = % ของช่อง
   let sel = -1;            // index รูปที่เลือก
   let testMode = false;
@@ -217,8 +228,8 @@
       S[key] = b.dataset.v; setSeg(id, S[key]); save(); render();
     });
   }
-  bindSeg('paperSeg', 'paper'); bindSeg('oriSeg', 'ori');
-  setSeg('paperSeg', S.paper); setSeg('oriSeg', S.ori);
+  bindSeg('paperSeg', 'paper'); bindSeg('oriSeg', 'ori'); bindSeg('methodSeg', 'method');
+  setSeg('paperSeg', S.paper); setSeg('oriSeg', S.ori); setSeg('methodSeg', S.method);
 
   function syncInputs() {
     $('w').value = S.w; $('h').value = S.h; $('pad').value = S.pad; $('gap').value = S.gap;
@@ -415,17 +426,48 @@
   $('dup').onclick = () => { const p = photos[sel]; if (!p) return; photos.splice(sel + 1, 0, Object.assign({}, p)); sel++; render(); };
   $('done').onclick = () => { sel = -1; render(); };
   $('change').onclick = () => $('replace').click();
+  // หมุนรูป 90° ตามเข็มนาฬิกา (หมุนไฟล์จริง ใช้ได้ทั้งหน้าจอ หน้าต่างปริ้น และ PDF)
+  $('rot').onclick = async () => {
+    const p = photos[sel]; if (!p || !p.img) return;
+    $('rot').disabled = true;
+    try {
+      const c = document.createElement('canvas');
+      c.width = p.h; c.height = p.w;
+      const g = c.getContext('2d');
+      g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(p.img, 0, 0, p.w, p.h);
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+      const url = URL.createObjectURL(blob);
+      const img = await imgFromUrl(url);
+      freeUrl(p);
+      photos[sel] = Object.assign({}, p, { url, img, w: c.width, h: c.height, ox: 0, oy: 0, zoom: 1 });
+      render();
+    } catch (e) { console.error(e); } finally { $('rot').disabled = false; }
+  };
 
   // ---------- โหลดรูป ----------
+  function imgFromUrl(url) {
+    return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+  }
   async function load(file) {
-    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    const k = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+    let src, sw, sh, tmpUrl = null;
+    try {
+      src = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      sw = src.width; sh = src.height;
+    } catch (e) {   // Safari รุ่นเก่าไม่รองรับ ใช้ <img> แทน (หมุนรูปตาม EXIF ให้เอง)
+      tmpUrl = URL.createObjectURL(file);
+      src = await imgFromUrl(tmpUrl);
+      sw = src.naturalWidth; sh = src.naturalHeight;
+    }
+    const k = Math.min(1, MAX_SIDE / Math.max(sw, sh));
     const c = document.createElement('canvas');
-    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-    if (bmp.close) bmp.close();
+    c.width = Math.round(sw * k); c.height = Math.round(sh * k);
+    c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+    if (src.close) src.close();
+    if (tmpUrl) URL.revokeObjectURL(tmpUrl);
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
-    return { name: file.name, url: URL.createObjectURL(blob), w: c.width, h: c.height, zoom: 1, ox: 0, oy: 0 };
+    const url = URL.createObjectURL(blob);
+    const img = await imgFromUrl(url);   // เก็บไว้วาดลง PDF
+    return { name: file.name, url, img, w: c.width, h: c.height, zoom: 1, ox: 0, oy: 0 };
   }
   // รูปที่ทำซ้ำใช้ไฟล์เดียวกัน ลบไฟล์จริงเมื่อไม่มีช่องไหนใช้แล้ว
   function freeUrl(p) { if (photos.filter(q => q.url === p.url).length <= 1) URL.revokeObjectURL(p.url); }
@@ -451,38 +493,156 @@
   };
 
   // ---------- ปริ้น + บันทึกประวัติ ----------
-  async function sendLog(kind, pages) {
+  // หมายเหตุ: iPhone จะเปิดหน้าปริ้น/หน้าแชร์ได้ก็ต่อเมื่อเรียกทันทีตอนกดปุ่ม ห้ามมี await คั่น
+  const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function method() { return S.method === 'dialog' || S.method === 'pdf' ? S.method : (IS_IOS ? 'pdf' : 'dialog'); }
+
+  function sendLog(kind, pages, how) {
     if (!cfg.LOG_URL) return;
     const L = layout();
     const body = JSON.stringify({
-      key: cfg.LOG_KEY || '', kind,
+      key: cfg.LOG_KEY || '', kind, how,
       paper: S.paper + (S.ori === 'l' ? ' แนวนอน' : ''),
       size: S.w + 'x' + S.h, count: kind === 'test' ? 0 : photos.length, perPage: L.per, pages,
       files: kind === 'test' ? '' : photos.map(p => p.name).join(', '),
       who: $('who').value.trim(), device: navigator.userAgent.slice(0, 200)
     });
-    // ส่งแบบไม่รอผล เกิน 3 วินาทีก็ปริ้นต่อเลย
-    const f = fetch(cfg.LOG_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body }).catch(() => {});
-    await Promise.race([f, new Promise(r => setTimeout(r, 3000))]);
+    // ส่งแบบไม่รอผล ไม่หน่วงการปริ้น
+    try {
+      if (navigator.sendBeacon && navigator.sendBeacon(cfg.LOG_URL, new Blob([body], { type: 'text/plain;charset=utf-8' }))) return;
+    } catch (e) { /* ใช้ fetch แทน */ }
+    fetch(cfg.LOG_URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body }).catch(() => {});
   }
-  async function doPrint(kind) {
+
+  function clearSel() {
+    sel = -1;
+    document.querySelectorAll('.slot.sel').forEach(e => e.classList.remove('sel'));
+    document.body.classList.remove('editing');
+  }
+
+  function doPrint(kind) {
     const L = layout();
     const pages = kind === 'test' ? 1 : pageCount(L);
-    sel = -1; render();
-    $('print').disabled = $('test').disabled = true;
-    try { await sendLog(kind, pages); } finally {
-      $('print').disabled = $('test').disabled = false;
-      await Promise.all([...document.images].map(i => (i.decode ? i.decode().catch(() => {}) : 0)));
-      window.print();
+    const how = method();
+    clearSel();
+    sendLog(kind, pages, how);
+    if (how === 'dialog') { window.print(); return; }
+    sharePdf(kind, L, pages);
+  }
+
+  // ---------- สร้าง PDF ในเครื่อง (ทำแบบ sync ทั้งหมด เพื่อให้ iPhone ยอมเปิดหน้าแชร์) ----------
+  const DPI = 200;
+  function drawPage(L, pg, kind) {
+    const pxmm = DPI / 25.4;
+    const c = document.createElement('canvas');
+    c.width = Math.round(L.PW * pxmm); c.height = Math.round(L.PH * pxmm);
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    if (kind === 'test') { drawTest(g, L, pxmm); return c; }
+    for (let i = 0; i < L.per; i++) {
+      const p = photos[pg * L.per + i]; if (!p || !p.img) continue;
+      const r = Math.floor(i / L.cols), col = i % L.cols;
+      const x = (L.x0 + col * (S.w + S.gap)) * pxmm, y = (L.y0 + r * (S.h + S.gap)) * pxmm;
+      const w = S.w * pxmm, h = S.h * pxmm;
+      clamp(p); const q = geom(p);
+      g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+      g.drawImage(p.img,
+        x + ((100 - q.iw) / 2 + p.ox) / 100 * w, y + ((100 - q.ih) / 2 + p.oy) / 100 * h,
+        q.iw / 100 * w, q.ih / 100 * h);
+      g.restore();
+    }
+    return c;
+  }
+  function drawTest(g, L, k) {
+    const x = S.pad * k, y = S.pad * k, w = (L.PW - 2 * S.pad) * k, h = (L.PH - 2 * S.pad) * k;
+    g.strokeStyle = '#000'; g.lineWidth = Math.max(1, 0.3 * k); g.strokeRect(x, y, w, h);
+    g.fillStyle = '#000'; g.textBaseline = 'top';
+    g.font = (3 * k) + 'px sans-serif';
+    g.textAlign = 'left'; g.fillText('↖ บนซ้าย', x + k, y + k);
+    g.textAlign = 'right'; g.fillText('บนขวา ↗', x + w - k, y + k);
+    g.textBaseline = 'bottom';
+    g.textAlign = 'left'; g.fillText('↙ ล่างซ้าย', x + k, y + h - k);
+    g.textAlign = 'right'; g.fillText('ล่างขวา ↘', x + w - k, y + h - k);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const cx = x + w / 2; let cy = y + h / 2 - 22 * k;
+    g.font = 'bold ' + (6 * k) + 'px sans-serif'; g.fillText('หน้าทดสอบขอบกระดาษ ' + S.paper, cx, cy); cy += 10 * k;
+    g.font = (4 * k) + 'px sans-serif';
+    g.fillText('ขอบที่ตั้งไว้ ' + S.pad + ' มม. ถ้าเห็นเส้นกรอบครบ 4 ด้านแปลว่าใช้ได้', cx, cy); cy += 7 * k;
+    g.fillText('วัดกรอบควรได้ ' + (L.PW - 2 * S.pad) + ' × ' + (L.PH - 2 * S.pad) + ' มม.', cx, cy); cy += 10 * k;
+    ['#00aeef', '#ec008c', '#fff200', '#000'].forEach((col, i) => { g.fillStyle = col; g.fillRect(cx - 27 * k + i * 14 * k, cy - 6 * k, 12 * k, 12 * k); });
+    cy += 13 * k; g.fillStyle = '#000';
+    g.fillText('ภาษาไทย กขคฆง ก่า ก้า ก๊า ก๋า ๑๒๓๔๕', cx, cy); cy += 7 * k;
+    g.font = (3 * k) + 'px sans-serif'; g.fillText(new Date().toLocaleString('th-TH'), cx, cy);
+  }
+  function b64ToBytes(b64) {
+    const bin = atob(b64), out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  // PDF แบบง่าย: 1 หน้า = รูป JPEG เต็มหน้า ขนาดหน้าตรงกับกระดาษจริง
+  function buildPdf(jpegs, PW, PH) {
+    const pt = v => (v * 72 / 25.4).toFixed(2);
+    const enc = new TextEncoder(), parts = [], offs = [];
+    let len = 0;
+    const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+    const n = jpegs.length, objStart = 3;   // 1 catalog, 2 pages, แล้วหน้าละ 3 object
+    put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+    offs[1] = len; put('1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n');
+    const kids = []; for (let i = 0; i < n; i++) kids.push((objStart + i * 3) + ' 0 R');
+    offs[2] = len; put('2 0 obj<</Type/Pages/Count ' + n + '/Kids[' + kids.join(' ') + ']>>endobj\n');
+    jpegs.forEach((j, i) => {
+      const po = objStart + i * 3, co = po + 1, io = po + 2;
+      const content = 'q ' + pt(PW) + ' 0 0 ' + pt(PH) + ' 0 0 cm /Im0 Do Q';
+      offs[po] = len; put(po + ' 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 ' + pt(PW) + ' ' + pt(PH) + ']/Resources<</XObject<</Im0 ' + io + ' 0 R>>>>/Contents ' + co + ' 0 R>>endobj\n');
+      offs[co] = len; put(co + ' 0 obj<</Length ' + content.length + '>>stream\n' + content + '\nendstream endobj\n');
+      offs[io] = len; put(io + ' 0 obj<</Type/XObject/Subtype/Image/Width ' + j.w + '/Height ' + j.h + '/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ' + j.bytes.length + '>>stream\n');
+      put(j.bytes); put('\nendstream endobj\n');
+    });
+    const total = objStart + n * 3, xref = len;
+    let x = 'xref\n0 ' + total + '\n0000000000 65535 f \n';
+    for (let i = 1; i < total; i++) x += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+    put(x + 'trailer<</Size ' + total + '/Root 1 0 R>>\nstartxref\n' + xref + '\n%%EOF');
+    return new Blob(parts, { type: 'application/pdf' });
+  }
+  function makePdf(kind, L, pages) {
+    const jpegs = [];
+    for (let pg = 0; pg < pages; pg++) {
+      const c = drawPage(L, pg, kind);
+      jpegs.push({ w: c.width, h: c.height, bytes: b64ToBytes(c.toDataURL('image/jpeg', 0.9).split(',')[1]) });
+      c.width = c.height = 0;   // คืนเมมทันที (สำคัญบน iPhone)
+    }
+    return buildPdf(jpegs, L.PW, L.PH);
+  }
+  function sharePdf(kind, L, pages) {
+    let blob;
+    try { blob = makePdf(kind, L, pages); } catch (e) { console.error(e); alert('สร้างไฟล์ปริ้นไม่สำเร็จ: ' + e.message); return; }
+    const name = 'PPhotos-' + S.paper + '-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '.pdf';
+    const file = new File([blob], name, { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: name }).catch(err => { if (err && err.name !== 'AbortError') openPdf(blob); });
+    } else {
+      openPdf(blob);
     }
   }
+  function openPdf(blob) {
+    // แชร์ไม่ได้: เปิด PDF ในแท็บใหม่ แล้วกดแชร์ > พิมพ์ จากตรงนั้น
+    const url = URL.createObjectURL(blob);
+    const w = window.open(url, '_blank');
+    if (!w) location.href = url;
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
   $('print').onclick = () => {
     testMode = false;
     if (!photos.length) { alert('ยังไม่ได้เพิ่มรูป'); return; }
     if (!layout().per) { alert('รูปใหญ่เกินกระดาษ'); return; }
     doPrint('photos');
   };
-  $('test').onclick = () => { openSheet(false); testMode = true; doPrint('test'); };
+  $('test').onclick = () => {
+    openSheet(false);
+    if (method() === 'dialog') { testMode = true; render(); }
+    doPrint('test');
+  };
   window.addEventListener('afterprint', () => { if (testMode) { testMode = false; render(); } });
 
   // หน้าตั้งค่า

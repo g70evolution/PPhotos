@@ -1,5 +1,5 @@
 // service worker แบบง่าย: เก็บไฟล์หน้าแอปไว้ให้เปิดเร็ว ดึงของใหม่จากเน็ตก่อนเสมอ
-const CACHE = 'pphotos-v3';
+const CACHE = 'pphotos-v4';
 const FILES = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
