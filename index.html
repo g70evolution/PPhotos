@@ -15,24 +15,32 @@
   html, body { margin: 0; }
   body { font-family: system-ui, "Noto Sans Thai", sans-serif; background: #e9ecef; color: #212529;
          padding-bottom: calc(var(--bar) + 16px + env(safe-area-inset-bottom)); overscroll-behavior-y: contain; }
-  button { font-family: inherit; }
+  button { font-family: inherit; color: inherit; }
 
   /* แถบบน */
   .top { position: sticky; top: 0; z-index: 10; background: var(--accent); color: #fff;
-         padding: calc(8px + env(safe-area-inset-top)) 12px 8px; display: flex; align-items: center; gap: 10px; }
+         padding: calc(8px + env(safe-area-inset-top)) 10px 8px 12px; display: flex; align-items: center; gap: 8px; }
   .top .name { font-size: 18px; font-weight: 700; }
-  .top .sum { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.35; opacity: .95; background: rgba(255,255,255,.18);
+  .top .sum { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.35; background: rgba(255,255,255,.18);
               border: 0; color: #fff; text-align: left; padding: 6px 10px; border-radius: 10px; }
-  .top .sum b { font-weight: 700; }
+  .top .gear { width: 44px; height: 44px; border: 0; border-radius: 12px; background: rgba(255,255,255,.18); color: #fff;
+               display: flex; align-items: center; justify-content: center; padding: 0; flex: 0 0 auto; }
+  .top .gear svg { width: 24px; height: 24px; }
 
   /* หน้ากระดาษ */
   .pages { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 14px 10px; min-height: 60vh; }
   .holder { position: relative; box-shadow: 0 2px 12px rgba(0,0,0,.22); background: #fff; overflow: hidden; }
   .page { position: absolute; top: 0; left: 0; background: #fff; transform-origin: top left; }
-  .slot { position: absolute; overflow: hidden; background: #f1f3f5; outline: .3mm dashed #ced4da; touch-action: none; }
+  .slot { position: absolute; touch-action: none; outline: .25mm dashed #ced4da; }
   .slot.sel { outline: 1mm solid var(--accent); z-index: 2; }
-  .slot img { position: absolute; display: block; max-width: none; pointer-events: none; user-select: none; -webkit-user-select: none; }
-  .slot .plus { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #adb5bd; font-size: 12mm; }
+  .slot .win { position: absolute; overflow: hidden; }
+  .slot.empty .win { background: #f1f3f5; }
+  .slot .win img { position: absolute; display: block; max-width: none; pointer-events: none; user-select: none; -webkit-user-select: none; }
+  .slot .fr { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+  .slot .plus { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #adb5bd; font-size: 10mm; }
+  .slot .cut { position: absolute; inset: 0; pointer-events: none; }
+  .slot .cut.line { border: .2mm solid #999; }
+  .slot .cut i { position: absolute; width: 3mm; height: 3mm; border: 0 solid #777; }
   .pageno { font-size: 12px; color: #868e96; margin-top: -8px; }
   .testpage { position: absolute; border: .3mm solid #000; font-size: 4mm; }
   .testpage .c { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3mm; text-align: center; padding: 4mm; }
@@ -44,50 +52,63 @@
   .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: #fff; box-shadow: 0 -2px 12px rgba(0,0,0,.12);
          padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
   .bar .btns { display: flex; gap: 8px; }
-  .bbtn { flex: 1; min-height: 52px; border: 0; border-radius: 14px; background: #f1f3f5; font-size: 15px; color: #212529;
+  .bbtn { flex: 1; min-height: 52px; border: 0; border-radius: 14px; background: #f1f3f5; font-size: 15px;
           display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; }
   .bbtn .ic { font-size: 20px; line-height: 1; }
-  #editBar .btns { gap: 6px; }
-  #editBar .bbtn { font-size: 13px; padding: 4px 2px; }
-  #editBar .bbtn.main { font-size: 15px; flex: 1.3; }
   .bbtn.main { flex: 1.6; background: var(--accent); color: #fff; font-weight: 700; font-size: 17px; }
   .bbtn:disabled { opacity: .5; }
   .bbtn:active { filter: brightness(.92); }
   #editBar { display: none; }
+  #editBar .btns { gap: 6px; }
+  #editBar .bbtn { font-size: 13px; padding: 4px 2px; }
+  #editBar .bbtn.main { font-size: 15px; flex: 1.3; }
   body.editing #mainBar { display: none; }
   body.editing #editBar { display: block; }
   .zoomrow { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
   .zoomrow b { font-size: 14px; white-space: nowrap; }
   #zoom { flex: 1; height: 32px; accent-color: var(--accent); }
-  .zbtn { width: 44px; height: 44px; border: 0; border-radius: 12px; background: #f1f3f5; font-size: 22px; }
+  .zbtn { width: 44px; height: 44px; border: 0; border-radius: 12px; background: #f1f3f5; font-size: 22px; flex: 0 0 auto; }
 
-  /* หน้าตั้งค่า (เลื่อนขึ้นจากล่าง) */
+  /* แผ่นเลื่อนขึ้นจากล่าง (กรอบ / ตั้งค่า) */
   .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 30; display: none; }
   .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; background: #fff; border-radius: 18px 18px 0 0;
            max-height: 88vh; overflow-y: auto; padding: 8px 16px calc(16px + env(safe-area-inset-bottom));
            transform: translateY(105%); transition: transform .22s ease; }
   body.sheet-open .backdrop { display: block; }
-  body.sheet-open .sheet { transform: none; }
+  .sheet.open { transform: none; }
   .sheet .grab { width: 40px; height: 5px; border-radius: 3px; background: #ced4da; margin: 4px auto 10px; }
   .sheet h3 { margin: 0 0 12px; font-size: 17px; display: flex; justify-content: space-between; align-items: center; }
-  .sheet h3 button { border: 0; background: #f1f3f5; border-radius: 10px; padding: 8px 14px; font-size: 15px; }
+  .sheet h3 button { border: 0; background: var(--accent); color: #fff; border-radius: 10px; padding: 8px 16px; font-size: 15px; }
   .field { margin-bottom: 14px; }
-  .field > .lb { font-size: 13px; color: #868e96; margin-bottom: 6px; }
+  .lb { font-size: 13px; color: #868e96; margin-bottom: 6px; }
   .seg { display: flex; border: 1px solid #ced4da; border-radius: 12px; overflow: hidden; }
   .seg button { flex: 1; border: 0; background: #fff; padding: 12px 6px; font-size: 15px; }
   .seg button + button { border-left: 1px solid #ced4da; }
   .seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
   .two { display: flex; gap: 10px; }
-  .two > div { flex: 1; }
-  .sheet select, .sheet input { width: 100%; padding: 12px; border: 1px solid #ced4da; border-radius: 12px; font-size: 16px; background: #fff; }
-  .unit { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #495057; }
-  .unit input { flex: 1; }
+  .two > div { flex: 1; min-width: 0; }
+  .sheet select, .sheet input[type=number], .sheet input[type=text] { width: 100%; padding: 12px; border: 1px solid #ced4da; border-radius: 12px; font-size: 16px; background: #fff; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-top: 4px; }
+  .check input { width: 20px; height: 20px; accent-color: var(--accent); }
+  .swatches { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .sw { width: 40px; height: 40px; border-radius: 50%; border: 2px solid #ced4da; padding: 0; position: relative; overflow: hidden; }
+  .sw.on { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .sw input { position: absolute; inset: -10px; width: 60px; height: 60px; opacity: 0; }
+  .frames { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 8px; }
+  .fopt { flex: 0 0 auto; width: 72px; border: 2px solid #dee2e6; border-radius: 12px; background: #fff; padding: 4px; font-size: 11px; text-align: center; position: relative; }
+  .fopt.on { border-color: var(--accent); }
+  .fopt .th { height: 72px; display: flex; align-items: center; justify-content: center;
+              background: repeating-conic-gradient(#e9ecef 0 25%, #fff 0 50%) 0 0 / 10px 10px; border-radius: 8px; overflow: hidden; }
+  .fopt .th img { max-width: 100%; max-height: 100%; }
+  .fopt .rm { position: absolute; top: -8px; right: -8px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: #495057; color: #fff; font-size: 14px; line-height: 24px; padding: 0; }
+  .fbtns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sbtn { border: 0; border-radius: 10px; background: #f1f3f5; padding: 10px 12px; font-size: 14px; }
   .sheet .act { display: flex; gap: 10px; margin-top: 6px; }
   .sheet .act button { flex: 1; min-height: 48px; border: 0; border-radius: 12px; background: #f1f3f5; font-size: 15px; }
   .sheet .act button.warn { color: #c92a2a; }
-  .hint { font-size: 12.5px; color: #868e96; line-height: 1.5; margin-top: 14px; }
+  .hint { font-size: 12.5px; color: #868e96; line-height: 1.5; margin-top: 10px; }
+  .warnmsg { font-size: 13px; color: #c92a2a; margin-top: 6px; }
 
-  /* จอใหญ่ (คอม/แท็บเล็ต) ให้แถบล่างไม่กว้างเกิน */
   @media (min-width: 700px) {
     .bar, .sheet { max-width: 640px; margin: 0 auto; }
     .bar { border-radius: 16px 16px 0 0; }
@@ -101,8 +122,8 @@
     .holder ~ .holder { break-before: page; page-break-before: always; }
     .pageno { display: none; }
     .page { transform: none !important; }
-    .slot { outline: none !important; background: #fff; }
-    .slot .plus { display: none; }
+    .slot { outline: none !important; }
+    .slot.empty { visibility: hidden; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 </style>
@@ -112,6 +133,9 @@
 <div class="top">
   <span class="name">PPhotos</span>
   <button class="sum" id="info"></button>
+  <button class="gear" id="settingsBtn" aria-label="ตั้งค่า">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+  </button>
 </div>
 
 <div class="pages" id="pages"></div>
@@ -120,7 +144,7 @@
 <div class="bar" id="mainBar">
   <div class="btns">
     <button class="bbtn" id="pick"><span class="ic">＋</span>เพิ่มรูป</button>
-    <button class="bbtn" id="settingsBtn"><span class="ic">⚙</span>ตั้งค่า</button>
+    <button class="bbtn" id="frameBtn"><span class="ic">▣</span>กรอบ</button>
     <button class="bbtn main" id="print">ปริ้น</button>
   </div>
 </div>
@@ -143,11 +167,57 @@
   </div>
 </div>
 
-<!-- หน้าตั้งค่า -->
 <div class="backdrop" id="backdrop"></div>
-<div class="sheet" id="sheet">
+
+<!-- เมนูกรอบ -->
+<div class="sheet" id="frameSheet">
   <div class="grab"></div>
-  <h3>ตั้งค่า <button id="sheetClose">ตกลง</button></h3>
+  <h3>กรอบ <button class="closeSheet">ตกลง</button></h3>
+  <div class="sizeBox"></div>
+  <div class="field">
+    <div class="lb">ขอบใน (ซม.) ส่วนที่เว้นไว้ให้กรอบรูปบัง</div>
+    <div class="two">
+      <div><div class="lb">บน</div><input type="number" data-k="mt" data-cm inputmode="decimal" step="0.1"></div>
+      <div><div class="lb">ล่าง</div><input type="number" data-k="mb" data-cm inputmode="decimal" step="0.1"></div>
+    </div>
+    <div class="two" style="margin-top:8px">
+      <div><div class="lb">ซ้าย</div><input type="number" data-k="ml" data-cm inputmode="decimal" step="0.1"></div>
+      <div><div class="lb">ขวา</div><input type="number" data-k="mr" data-cm inputmode="decimal" step="0.1"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="lrSame"> ซ้ายกับขวาเท่ากัน</label>
+    <div class="hint" id="winInfo" style="margin-top:6px"></div>
+  </div>
+  <div class="field">
+    <div class="lb">สีขอบ</div>
+    <div class="swatches" id="bcBox">
+      <button class="sw" data-c="#ffffff" style="background:#fff" aria-label="ขาว"></button>
+      <button class="sw" data-c="#000000" style="background:#000" aria-label="ดำ"></button>
+      <button class="sw" data-c="#f5efe6" style="background:#f5efe6" aria-label="ครีม"></button>
+      <button class="sw" data-c="custom" id="bcCustom" style="background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)" aria-label="เลือกสีเอง"><input type="color" id="bcPick"></button>
+    </div>
+  </div>
+  <div class="field">
+    <div class="lb">เส้นตัด</div>
+    <div class="seg" id="cutSeg">
+      <button data-v="none">ไม่มี</button><button data-v="line">เส้นบาง</button><button data-v="corner">มาร์กมุม</button>
+    </div>
+  </div>
+  <div class="field">
+    <div class="lb">กรอบ PNG (ส่วนโปร่งใสคือที่รูปจะโผล่)</div>
+    <div class="frames" id="frameList"></div>
+    <div class="fbtns" id="frameTools">
+      <button class="sbtn" id="fitWin">หาช่องรูปจากกรอบ</button>
+      <button class="sbtn" id="fitRatio">ปรับความสูงตามสัดส่วนกรอบ</button>
+    </div>
+    <div class="warnmsg" id="ratioWarn"></div>
+  </div>
+  <input type="file" id="frameFile" accept="image/png" hidden>
+</div>
+
+<!-- เมนูตั้งค่า -->
+<div class="sheet" id="setSheet">
+  <div class="grab"></div>
+  <h3>ตั้งค่า <button class="closeSheet">ตกลง</button></h3>
   <div class="field">
     <div class="lb">กระดาษ</div>
     <div class="seg" id="paperSeg">
@@ -159,27 +229,12 @@
       <button data-v="p">แนวตั้ง</button><button data-v="l">แนวนอน</button>
     </div>
   </div>
-  <div class="field">
-    <div class="lb">ขนาดรูป (ทุกรูปเท่ากัน)</div>
-    <select id="preset">
-      <option value="">กำหนดเอง</option>
-      <option value="64x93">9 รูปบน A4 (6.4 × 9.3 ซม.)</option>
-      <option value="102x152">4 × 6 นิ้ว (10.2 × 15.2 ซม.)</option>
-      <option value="89x127">3.5 × 5 นิ้ว (8.9 × 12.7 ซม.)</option>
-      <option value="60x60">6 × 6 ซม.</option>
-      <option value="35x45">3.5 × 4.5 ซม.</option>
-      <option value="25x30">2.5 × 3 ซม.</option>
-    </select>
-  </div>
+  <div class="sizeBox"></div>
   <div class="field two">
-    <div><div class="lb">กว้าง (มม.)</div><input type="number" id="w" inputmode="decimal" min="10" max="420"></div>
-    <div style="flex:0 0 auto;display:flex;align-items:flex-end"><button class="zbtn" id="swap" title="สลับกว้าง/ยาว">⇄</button></div>
-    <div><div class="lb">ยาว (มม.)</div><input type="number" id="h" inputmode="decimal" min="10" max="420"></div>
+    <div><div class="lb">ขอบกระดาษ (ซม.)</div><input type="number" data-k="pad" data-cm inputmode="decimal" step="0.1"></div>
+    <div><div class="lb">ระยะห่างระหว่างรูป (ซม.)</div><input type="number" data-k="gap" data-cm inputmode="decimal" step="0.1"></div>
   </div>
-  <div class="field two">
-    <div><div class="lb">ขอบกระดาษ (มม.)</div><input type="number" id="pad" inputmode="decimal" min="0" max="30"></div>
-    <div><div class="lb">ระยะห่างรูป (มม.)</div><input type="number" id="gap" inputmode="decimal" min="0" max="20" step="0.5"></div>
-  </div>
+  <div class="hint" style="margin:-8px 0 14px">ระยะห่าง 0 = รูปชิดกัน ตัดด้วยเครื่องตัดได้ทีเดียวต่อแนว</div>
   <div class="field">
     <div class="lb">ผู้สั่ง</div>
     <input type="text" id="who" placeholder="ชื่อพนักงาน" maxlength="40">
@@ -199,6 +254,28 @@
     ตอนปริ้น เลือกเครื่อง Brother DCP-T430W ขนาดกระดาษให้ตรงกับที่ตั้งไว้ สเกล 100% และปิดหัว/ท้ายกระดาษ</div>
 </div>
 
+<!-- ช่องขนาดรูป ใช้ทั้งในเมนูกรอบและตั้งค่า -->
+<template id="sizeTpl">
+  <div class="field">
+    <div class="lb">ขนาดรูป (ทุกรูปเท่ากัน)</div>
+    <select class="preset">
+      <option value="">กำหนดเอง</option>
+      <option value="64x93">9 รูปบน A4 (6.4 × 9.3 ซม.)</option>
+      <option value="50x100">5 × 10 ซม.</option>
+      <option value="102x152">4 × 6 นิ้ว (10.2 × 15.2 ซม.)</option>
+      <option value="89x127">3.5 × 5 นิ้ว (8.9 × 12.7 ซม.)</option>
+      <option value="60x60">6 × 6 ซม.</option>
+      <option value="35x45">3.5 × 4.5 ซม.</option>
+      <option value="25x30">2.5 × 3 ซม.</option>
+    </select>
+  </div>
+  <div class="field two">
+    <div><div class="lb">กว้าง (ซม.)</div><input type="number" data-k="w" data-cm inputmode="decimal" step="0.1"></div>
+    <div style="flex:0 0 auto;display:flex;align-items:flex-end"><button class="zbtn swap" title="สลับกว้าง/สูง">⇄</button></div>
+    <div><div class="lb">สูง (ซม.)</div><input type="number" data-k="h" data-cm inputmode="decimal" step="0.1"></div>
+  </div>
+</template>
+
 <input type="file" id="file" accept="image/*" multiple hidden>
 <input type="file" id="replace" accept="image/*" hidden>
 
@@ -210,14 +287,29 @@
   const MAX_SIDE = 2400;   // ย่อรูปก่อนใช้ ให้ปริ้นเร็วและไม่กินเมมมือถือ
   const ZMAX = 5;          // ซูมเข้าได้สูงสุด 5 เท่าของแบบเต็มช่อง
   const MMPX = 96 / 25.4;
+  const SET_VER = 2;
   const $ = id => document.getElementById(id);
+  const $$ = sel => [...document.querySelectorAll(sel)];
 
+  // ค่าทั้งหมดเก็บเป็น มม. (หน้าจอแสดงเป็น ซม.)
+  const DEF = { v: SET_VER, paper: 'A4', ori: 'p', w: 64, h: 93, pad: 5, gap: 0, method: 'auto',
+                mt: 0, mb: 0, ml: 0, mr: 0, lrSame: true, bc: '#ffffff', cut: 'none', frame: '' };
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem('pp_settings') || '{}'); } catch (e) { saved = {}; }
-  const S = Object.assign({ paper: 'A4', ori: 'p', w: 64, h: 93, pad: 5, gap: 2, method: 'auto' }, saved);
-  let photos = [];         // {name, url, w, h, zoom, ox, oy}  ox/oy = % ของช่อง
+  if (saved.v !== SET_VER) saved.gap = 0;   // เวอร์ชันใหม่: ค่าเริ่มต้นไม่เว้นช่องระหว่างรูป
+  const S = Object.assign({}, DEF, saved, { v: SET_VER });
+  let photos = [];         // {name, url, img, w, h, zoom, ox, oy}  ox/oy = % ของช่องรูป
   let sel = -1;            // index รูปที่เลือก
   let testMode = false;
+
+  // ---------- กรอบ PNG (เก็บในเครื่อง) ----------
+  let frames = [];         // {id, name, data}
+  const frameImg = {};     // id -> Image
+  try { frames = JSON.parse(localStorage.getItem('pp_frames') || '[]'); } catch (e) { frames = []; }
+  function frameReady(f) {
+    return new Promise(res => { const i = new Image(); i.onload = () => { frameImg[f.id] = i; res(); }; i.onerror = () => res(); i.src = f.data; });
+  }
+  function curFrame() { return S.frame && frameImg[S.frame] ? frameImg[S.frame] : null; }
 
   // ---------- ตั้งค่า ----------
   function save() { localStorage.setItem('pp_settings', JSON.stringify(S)); }
@@ -228,29 +320,148 @@
       S[key] = b.dataset.v; setSeg(id, S[key]); save(); render();
     });
   }
-  bindSeg('paperSeg', 'paper'); bindSeg('oriSeg', 'ori'); bindSeg('methodSeg', 'method');
-  setSeg('paperSeg', S.paper); setSeg('oriSeg', S.ori); setSeg('methodSeg', S.method);
+  bindSeg('paperSeg', 'paper'); bindSeg('oriSeg', 'ori'); bindSeg('methodSeg', 'method'); bindSeg('cutSeg', 'cut');
 
-  function syncInputs() {
-    $('w').value = S.w; $('h').value = S.h; $('pad').value = S.pad; $('gap').value = S.gap;
-    const key = S.w + 'x' + S.h;
-    $('preset').value = [...$('preset').options].some(o => o.value === key) ? key : '';
+  // ใส่ช่องขนาดรูปลงทั้งสองเมนู
+  $$('.sizeBox').forEach(b => b.appendChild($('sizeTpl').content.cloneNode(true)));
+
+  const LIMITS = { w: [10, 420], h: [10, 420], pad: [0, 30], gap: [0, 20], mt: [0, 200], mb: [0, 200], ml: [0, 200], mr: [0, 200] };
+  const r1 = v => Math.round(v * 10) / 10;   // ปัดทีละ 0.1 มม.
+  function fixMargins() {
+    if (S.lrSame) S.mr = S.ml;
+    // ช่องรูปต้องเหลืออย่างน้อย 5 มม.
+    const maxH = Math.max(0, S.w - 5), maxV = Math.max(0, S.h - 5);
+    if (S.ml + S.mr > maxH) { const k = maxH / (S.ml + S.mr); S.ml = r1(S.ml * k); S.mr = r1(S.mr * k); }
+    if (S.mt + S.mb > maxV) { const k = maxV / (S.mt + S.mb); S.mt = r1(S.mt * k); S.mb = r1(S.mb * k); }
   }
-  syncInputs();
-  const LIMITS = { w: [10, 420], h: [10, 420], pad: [0, 30], gap: [0, 20] };
-  ['w', 'h', 'pad', 'gap'].forEach(k => $(k).addEventListener('change', () => {
-    const v = parseFloat($(k).value);
-    if (!isNaN(v)) S[k] = Math.min(LIMITS[k][1], Math.max(LIMITS[k][0], v));
-    syncInputs(); save(); render();
+  function syncInputs() {
+    $$('input[data-k]').forEach(inp => { if (document.activeElement !== inp) inp.value = r1(S[inp.dataset.k] / 10); });
+    const key = S.w + 'x' + S.h;
+    $$('.preset').forEach(p => { p.value = [...p.options].some(o => o.value === key) ? key : ''; });
+    setSeg('paperSeg', S.paper); setSeg('oriSeg', S.ori); setSeg('methodSeg', S.method); setSeg('cutSeg', S.cut);
+    $('lrSame').checked = !!S.lrSame;
+    $$('input[data-k=mr]').forEach(i => { i.disabled = !!S.lrSame; });
+    const known = ['#ffffff', '#000000', '#f5efe6'];
+    $$('#bcBox .sw').forEach(b => b.classList.toggle('on', b.dataset.c === S.bc || (b.dataset.c === 'custom' && !known.includes(S.bc))));
+    $('bcPick').value = S.bc;
+    const ww = S.w - S.ml - S.mr, wh = S.h - S.mt - S.mb;
+    $('winInfo').textContent = 'ช่องรูปด้านใน ' + r1(ww / 10) + ' × ' + r1(wh / 10) + ' ซม.';
+    renderFrameList();
+  }
+  function changed() { fixMargins(); syncInputs(); save(); render(); }
+
+  $$('input[data-k]').forEach(inp => inp.addEventListener('change', () => {
+    const k = inp.dataset.k, v = parseFloat(inp.value);
+    if (!isNaN(v)) S[k] = Math.min(LIMITS[k][1], Math.max(LIMITS[k][0], r1(v * 10)));
+    if (k === 'ml' && S.lrSame) S.mr = S.ml;
+    inp.blur(); changed();
   }));
-  $('preset').addEventListener('change', () => {
-    if (!$('preset').value) return;
-    const [w, h] = $('preset').value.split('x').map(Number);
-    S.w = w; S.h = h; syncInputs(); save(); render();
+  $$('.preset').forEach(p => p.addEventListener('change', () => {
+    if (!p.value) return;
+    const [w, h] = p.value.split('x').map(Number);
+    S.w = w; S.h = h; changed();
+  }));
+  $$('.swap').forEach(b => b.onclick = () => {
+    [S.w, S.h] = [S.h, S.w];
+    [S.mt, S.mb, S.ml, S.mr] = [S.ml, S.mr, S.mb, S.mt];   // หมุนขอบในตาม (บน<-ซ้าย ...)
+    S.lrSame = S.ml === S.mr;
+    changed();
   });
-  $('swap').onclick = () => { [S.w, S.h] = [S.h, S.w]; syncInputs(); save(); render(); };
+  $('lrSame').addEventListener('change', e => { S.lrSame = e.target.checked; changed(); });
+  $('bcBox').addEventListener('click', e => {
+    const b = e.target.closest('.sw'); if (!b || b.dataset.c === 'custom') return;
+    S.bc = b.dataset.c; changed();
+  });
+  $('bcPick').addEventListener('input', e => { S.bc = e.target.value; changed(); });
+
   $('who').value = localStorage.getItem('pp_who') || '';
   $('who').addEventListener('change', e => localStorage.setItem('pp_who', e.target.value.trim()));
+
+  // ---------- รายการกรอบ PNG ----------
+  function renderFrameList() {
+    const box = $('frameList'); box.innerHTML = '';
+    const add = (id, label, thumb) => {
+      const b = document.createElement('button'); b.className = 'fopt' + (S.frame === id ? ' on' : '');
+      b.innerHTML = '<div class="th">' + (thumb ? '<img alt="">' : '<span style="font-size:20px">' + (id === '+' ? '＋' : '∅') + '</span>') + '</div>';
+      if (thumb) b.querySelector('img').src = thumb;
+      const t = document.createElement('div'); t.textContent = label; b.appendChild(t);
+      b.onclick = e => {
+        if (e.target.classList.contains('rm')) return;
+        if (id === '+') { $('frameFile').click(); return; }
+        S.frame = id; changed();
+      };
+      if (thumb) {
+        const rm = document.createElement('button'); rm.className = 'rm'; rm.textContent = '×'; rm.title = 'ลบกรอบนี้';
+        rm.onclick = () => {
+          if (!confirm('ลบกรอบ "' + label + '"?')) return;
+          frames = frames.filter(f => f.id !== id); delete frameImg[id];
+          localStorage.setItem('pp_frames', JSON.stringify(frames));
+          if (S.frame === id) S.frame = '';
+          changed();
+        };
+        b.appendChild(rm);
+      }
+      box.appendChild(b);
+    };
+    add('', 'ไม่ใช้');
+    frames.forEach(f => add(f.id, f.name, f.data));
+    add('+', 'เพิ่มไฟล์');
+    const fr = curFrame();
+    $('frameTools').style.display = fr ? '' : 'none';
+    $('ratioWarn').textContent = '';
+    if (fr) {
+      const rf = fr.naturalHeight / fr.naturalWidth, rc = S.h / S.w;
+      if (Math.abs(rf - rc) / rc > 0.02)
+        $('ratioWarn').textContent = 'สัดส่วนกรอบ (' + r1(fr.naturalWidth / fr.naturalHeight * 100) / 100 + ':1) ไม่ตรงกับขนาดรูป กรอบจะถูกยืดให้พอดี';
+    }
+  }
+  $('frameFile').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    try {
+      const url = URL.createObjectURL(f);
+      const im = await imgFromUrl(url);
+      const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      const fr = { id: 'f' + Date.now(), name: f.name.replace(/\.png$/i, '').slice(0, 12) || 'กรอบ', data: c.toDataURL('image/png') };
+      const next = frames.concat([fr]);
+      try { localStorage.setItem('pp_frames', JSON.stringify(next)); }
+      catch (err) { alert('ที่เก็บกรอบในเครื่องเต็ม ลบกรอบเก่าออกก่อนนะคะ'); return; }
+      frames = next; await frameReady(fr);
+      S.frame = fr.id;
+      autoWindow(false);
+      changed();
+    } catch (err) { console.error(err); alert('เปิดไฟล์กรอบไม่ได้'); }
+  });
+
+  // หาช่องรูปจากส่วนโปร่งใสตรงกลางกรอบ: ไล่จากกลางออกไปทั้ง 4 ทิศจนเจอส่วนทึบ
+  function autoWindow(showMsg) {
+    const fr = curFrame(); if (!fr) return;
+    const N = 400, c = document.createElement('canvas');
+    c.width = N; c.height = Math.max(1, Math.round(N * fr.naturalHeight / fr.naturalWidth));
+    const g = c.getContext('2d'); g.drawImage(fr, 0, 0, c.width, c.height);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    const a = (x, y) => d[(y * c.width + x) * 4 + 3];
+    const cx = c.width >> 1, cy = c.height >> 1;
+    if (a(cx, cy) > 127) { if (showMsg) alert('ตรงกลางกรอบไม่โปร่งใส หาช่องรูปอัตโนมัติไม่ได้'); return; }
+    let l = cx, r = cx, t = cy, b = cy;
+    while (l > 0 && a(l - 1, cy) <= 127) l--;
+    while (r < c.width - 1 && a(r + 1, cy) <= 127) r++;
+    while (t > 0 && a(cx, t - 1) <= 127) t--;
+    while (b < c.height - 1 && a(cx, b + 1) <= 127) b++;
+    S.ml = r1(l / c.width * S.w); S.mr = r1((c.width - 1 - r) / c.width * S.w);
+    S.mt = r1(t / c.height * S.h); S.mb = r1((c.height - 1 - b) / c.height * S.h);
+    S.lrSame = Math.abs(S.ml - S.mr) < 0.15; if (S.lrSame) S.mr = S.ml;
+  }
+  $('fitWin').onclick = () => { autoWindow(true); changed(); };
+  $('fitRatio').onclick = () => {
+    const fr = curFrame(); if (!fr) return;
+    S.h = Math.min(420, Math.round(S.w * fr.naturalHeight / fr.naturalWidth));
+    autoWindow(false); changed();
+  };
 
   // ---------- คำนวณการจัดหน้า ----------
   function layout() {
@@ -263,13 +474,19 @@
     return { PW, PH, cols, rows, per: cols * rows, x0: (PW - bw) / 2, y0: (PH - bh) / 2 };
   }
   function pageCount(L) { return L.per ? Math.max(1, Math.ceil(photos.length / L.per)) : 1; }
+  function cardPos(L, i) {
+    const r = Math.floor(i / L.cols), c = i % L.cols;
+    return { x: L.x0 + c * (S.w + S.gap), y: L.y0 + r * (S.h + S.gap) };
+  }
 
-  // ---------- ครอบรูป: ซูม + ขยับ ----------
-  // zoom = 1 คือเต็มช่องพอดี (ตัดขอบ), zoom ต่ำสุด = เห็นทั้งรูป (มีขอบขาว)
-  function zMin(p) { return Math.min(S.w / p.w, S.h / p.h) / Math.max(S.w / p.w, S.h / p.h); }
+  // ---------- ครอบรูป: ซูม + ขยับ (เทียบกับช่องรูปด้านใน) ----------
+  function winW() { return S.w - S.ml - S.mr; }
+  function winH() { return S.h - S.mt - S.mb; }
+  function zMin(p) { const W = winW(), H = winH(); return Math.min(W / p.w, H / p.h) / Math.max(W / p.w, H / p.h); }
   function geom(p) {
-    const s = Math.max(S.w / p.w, S.h / p.h) * p.zoom;
-    const iw = p.w * s / S.w * 100, ih = p.h * s / S.h * 100;   // % ของช่อง
+    const W = winW(), H = winH();
+    const s = Math.max(W / p.w, H / p.h) * p.zoom;
+    const iw = p.w * s / W * 100, ih = p.h * s / H * 100;   // % ของช่องรูป
     return { iw, ih, mx: Math.abs(iw - 100) / 2, my: Math.abs(ih - 100) / 2 };
   }
   function clamp(p) {
@@ -315,22 +532,41 @@
   }
 
   function slot(L, i, idx) {
-    const r = Math.floor(i / L.cols), c = i % L.cols;
+    const pos = cardPos(L, i);
     const el = document.createElement('div'); el.className = 'slot';
-    el.style.left = (L.x0 + c * (S.w + S.gap)) + 'mm';
-    el.style.top = (L.y0 + r * (S.h + S.gap)) + 'mm';
+    el.style.left = pos.x + 'mm'; el.style.top = pos.y + 'mm';
     el.style.width = S.w + 'mm'; el.style.height = S.h + 'mm';
+    el.style.background = S.bc;
+    const win = document.createElement('div'); win.className = 'win';
+    win.style.left = S.ml + 'mm'; win.style.right = S.mr + 'mm'; win.style.top = S.mt + 'mm'; win.style.bottom = S.mb + 'mm';
+    el.appendChild(win);
     const p = photos[idx];
     if (p) {
       const img = document.createElement('img'); img.src = p.url; img.alt = '';
-      placeImg(img, p); el.appendChild(img);
+      placeImg(img, p); win.appendChild(img);
       if (idx === sel) el.classList.add('sel');
-      bindDrag(el, img, idx);
+      bindDrag(el, win, img, idx);
     } else {
+      el.classList.add('empty');
       const plus = document.createElement('div'); plus.className = 'plus'; plus.textContent = '+';
-      el.appendChild(plus); el.onclick = () => $('file').click();
+      win.appendChild(plus); el.onclick = () => $('file').click();
     }
+    const fr = curFrame();
+    if (fr) { const f = document.createElement('img'); f.className = 'fr'; f.src = fr.src; f.alt = ''; el.appendChild(f); }
+    if (S.cut !== 'none') el.appendChild(cutMarks());
     return el;
+  }
+  function cutMarks() {
+    const c = document.createElement('div'); c.className = 'cut';
+    if (S.cut === 'line') { c.classList.add('line'); return c; }
+    [['top', 'left'], ['top', 'right'], ['bottom', 'left'], ['bottom', 'right']].forEach(([v, h]) => {
+      const m = document.createElement('i');
+      m.style[v] = 0; m.style[h] = 0;
+      m.style['border' + v[0].toUpperCase() + v.slice(1) + 'Width'] = '.25mm';
+      m.style['border' + h[0].toUpperCase() + h.slice(1) + 'Width'] = '.25mm';
+      c.appendChild(m);
+    });
+    return c;
   }
 
   function testPage(L) {
@@ -352,15 +588,15 @@
   }
 
   function info(L, nPages) {
-    const head = '<b>' + S.paper + (S.ori === 'l' ? ' แนวนอน' : '') + '</b> · รูป ' + fmt(S.w / 10) + '×' + fmt(S.h / 10) + ' ซม.<br>';
+    const extra = (S.mt || S.mb || S.ml || S.mr ? ' · มีขอบ' : '') + (curFrame() ? ' · กรอบ PNG' : '');
+    const head = '<b>' + S.paper + (S.ori === 'l' ? ' แนวนอน' : '') + '</b> · รูป ' + r1(S.w / 10) + '×' + r1(S.h / 10) + ' ซม.' + extra + '<br>';
     if (testMode) { $('info').innerHTML = head + 'กำลังแสดงหน้าทดสอบขอบ'; return; }
     if (!L.per) { $('info').innerHTML = head + '<b>รูปใหญ่เกินกระดาษ</b> แตะเพื่อแก้'; return; }
     $('info').innerHTML = head + 'แผ่นละ ' + L.per + ' รูป · ใส่แล้ว <b>' + photos.length + '</b> รูป · ' + (photos.length ? nPages : 0) + ' แผ่น';
   }
-  function fmt(n) { return String(Math.round(n * 10) / 10); }
 
   // ---------- ลาก / ซูม ----------
-  function bindDrag(el, img, idx) {
+  function bindDrag(el, win, img, idx) {
     const pts = new Map(); let last = null, pinch = null;
     el.addEventListener('pointerdown', e => {
       if (sel !== idx) { select(idx); return; }
@@ -372,7 +608,7 @@
     el.addEventListener('pointermove', e => {
       if (!pts.has(e.pointerId)) return;
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      const p = photos[idx], rc = el.getBoundingClientRect();
+      const p = photos[idx], rc = win.getBoundingClientRect();
       if (pts.size >= 2 && pinch) {
         const [a, b] = [...pts.values()];
         p.zoom = pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / (pinch.d || 1);
@@ -406,7 +642,7 @@
   function applyZoom(z) {
     const p = photos[sel]; if (!p) return;
     p.zoom = z;
-    const img = document.querySelector('.slot.sel img');
+    const img = document.querySelector('.slot.sel .win img');
     if (img) placeImg(img, p);
     syncZoom();
   }
@@ -487,7 +723,7 @@
   });
   $('clear').onclick = () => {
     if (photos.length && !confirm('ล้างรูปทั้งหมด?')) return;
-    openSheet(false);
+    closeSheets();
     new Set(photos.map(p => p.url)).forEach(u => URL.revokeObjectURL(u));
     photos = []; sel = -1; render();
   };
@@ -533,25 +769,44 @@
   // ---------- สร้าง PDF ในเครื่อง (ทำแบบ sync ทั้งหมด เพื่อให้ iPhone ยอมเปิดหน้าแชร์) ----------
   const DPI = 200;
   function drawPage(L, pg, kind) {
-    const pxmm = DPI / 25.4;
+    const k = DPI / 25.4;
     const c = document.createElement('canvas');
-    c.width = Math.round(L.PW * pxmm); c.height = Math.round(L.PH * pxmm);
+    c.width = Math.round(L.PW * k); c.height = Math.round(L.PH * k);
     const g = c.getContext('2d');
     g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-    if (kind === 'test') { drawTest(g, L, pxmm); return c; }
+    if (kind === 'test') { drawTest(g, L, k); return c; }
+    const fr = curFrame();
     for (let i = 0; i < L.per; i++) {
       const p = photos[pg * L.per + i]; if (!p || !p.img) continue;
-      const r = Math.floor(i / L.cols), col = i % L.cols;
-      const x = (L.x0 + col * (S.w + S.gap)) * pxmm, y = (L.y0 + r * (S.h + S.gap)) * pxmm;
-      const w = S.w * pxmm, h = S.h * pxmm;
+      const pos = cardPos(L, i);
+      const cx = pos.x * k, cy = pos.y * k, cw = S.w * k, ch = S.h * k;
+      g.fillStyle = S.bc; g.fillRect(cx, cy, cw, ch);
+      const x = cx + S.ml * k, y = cy + S.mt * k, w = winW() * k, h = winH() * k;
       clamp(p); const q = geom(p);
       g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
       g.drawImage(p.img,
         x + ((100 - q.iw) / 2 + p.ox) / 100 * w, y + ((100 - q.ih) / 2 + p.oy) / 100 * h,
         q.iw / 100 * w, q.ih / 100 * h);
       g.restore();
+      if (fr) g.drawImage(fr, cx, cy, cw, ch);
+      drawCut(g, cx, cy, cw, ch, k);
     }
     return c;
+  }
+  function drawCut(g, x, y, w, h, k) {
+    if (S.cut === 'none') return;
+    g.save();
+    if (S.cut === 'line') {
+      g.strokeStyle = '#999'; g.lineWidth = 0.2 * k;
+      g.strokeRect(x + 0.1 * k, y + 0.1 * k, w - 0.2 * k, h - 0.2 * k);
+    } else {
+      g.strokeStyle = '#777'; g.lineWidth = 0.25 * k;
+      const m = 3 * k, o = 0.125 * k;
+      [[x + o, y + o, 1, 1], [x + w - o, y + o, -1, 1], [x + o, y + h - o, 1, -1], [x + w - o, y + h - o, -1, -1]].forEach(([px, py, dx, dy]) => {
+        g.beginPath(); g.moveTo(px + dx * m, py); g.lineTo(px, py); g.lineTo(px, py + dy * m); g.stroke();
+      });
+    }
+    g.restore();
   }
   function drawTest(g, L, k) {
     const x = S.pad * k, y = S.pad * k, w = (L.PW - 2 * S.pad) * k, h = (L.PH - 2 * S.pad) * k;
@@ -639,24 +894,37 @@
     doPrint('photos');
   };
   $('test').onclick = () => {
-    openSheet(false);
+    closeSheets();
     if (method() === 'dialog') { testMode = true; render(); }
     doPrint('test');
   };
   window.addEventListener('afterprint', () => { if (testMode) { testMode = false; render(); } });
 
-  // หน้าตั้งค่า
-  function openSheet(v) { document.body.classList.toggle('sheet-open', v); if (v && sel >= 0) { sel = -1; render(); } }
-  $('settingsBtn').onclick = () => openSheet(true);
-  $('info').onclick = () => openSheet(true);
-  $('sheetClose').onclick = () => openSheet(false);
-  $('backdrop').onclick = () => openSheet(false);
+  // ---------- เมนูกรอบ / ตั้งค่า ----------
+  function openSheet(id) {
+    if (sel >= 0) { sel = -1; render(); }
+    $$('.sheet').forEach(s => s.classList.toggle('open', s.id === id));
+    document.body.classList.add('sheet-open');
+    syncInputs();
+  }
+  function closeSheets() {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    $$('.sheet').forEach(s => s.classList.remove('open'));
+    document.body.classList.remove('sheet-open');
+  }
+  $('settingsBtn').onclick = () => openSheet('setSheet');
+  $('info').onclick = () => openSheet('setSheet');
+  $('frameBtn').onclick = () => openSheet('frameSheet');
+  $$('.closeSheet').forEach(b => b.onclick = closeSheets);
+  $('backdrop').onclick = closeSheets;
   // แตะพื้นที่ว่างนอกรูป = เลิกเลือก
   $('pages').addEventListener('pointerdown', e => { if (sel >= 0 && !e.target.closest('.slot')) { sel = -1; render(); } });
 
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-  render();
+
+  fixMargins(); syncInputs(); render();
+  Promise.all(frames.map(frameReady)).then(() => { syncInputs(); render(); });
 })();
 </script>
 </body>
