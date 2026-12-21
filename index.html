@@ -108,6 +108,33 @@
   .sheet .act button.warn { color: #c92a2a; }
   .hint { font-size: 12.5px; color: #868e96; line-height: 1.5; margin-top: 10px; }
   .warnmsg { font-size: 13px; color: #c92a2a; margin-top: 6px; }
+  .warnmsg:empty { display: none; }
+  /* ปริ้นผ่านอีเมล */
+  .ebox { border: 1px solid #e9ecef; border-radius: 14px; padding: 12px; margin-bottom: 14px; background: #fafbfc; }
+  .ebox h4 { margin: 0 0 10px; font-size: 15px; }
+  .ebox h4 small { font-weight: 400; color: #868e96; }
+  .sheet input[type=email], .sheet input[type=url] { width: 100%; padding: 12px; border: 1px solid #ced4da; border-radius: 12px; font-size: 16px; background: #fff; }
+  .prow { display: flex; gap: 8px; align-items: center; }
+  .prow > :first-child { flex: 1; min-width: 0; }
+  .paperPrev { display: flex; gap: 14px; align-items: flex-end; justify-content: center; padding: 6px 0; }
+  .paperPrev figure { margin: 0; text-align: center; font-size: 12px; color: #495057; }
+  .paperPrev figcaption { margin-top: 4px; line-height: 1.35; }
+  .paperPrev .bad { color: #c92a2a; font-weight: 600; }
+  .pick { display: block; width: 100%; text-align: left; border: 1px solid #dee2e6; background: #fff; border-radius: 14px;
+          padding: 14px; margin-bottom: 10px; font-size: 16px; }
+  .pick b { display: block; font-size: 17px; }
+  .pick span { display: block; font-size: 12.5px; color: #868e96; margin-top: 3px; }
+  .pick.main { background: var(--accent); border-color: var(--accent); color: #fff; text-align: center; font-weight: 700; }
+  .pick:disabled { opacity: .45; }
+  .copyrow { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .copyrow code { flex: 1; min-width: 0; overflow-wrap: anywhere; background: #fff; border: 1px solid #dee2e6; border-radius: 10px; padding: 10px; font-size: 14px; }
+  #psMail { display: none; border-top: 1px solid #e9ecef; padding-top: 12px; }
+  #psMail.show { display: block; }
+  .toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 50;
+           background: #212529; color: #fff; padding: 12px 16px; border-radius: 12px; font-size: 14.5px; max-width: 90vw;
+           box-shadow: 0 6px 20px rgba(0,0,0,.25); display: none; text-align: center; }
+  .toast.show { display: block; }
+  .toast.err { background: #c92a2a; }
 
   @media (min-width: 700px) {
     .bar, .sheet { max-width: 640px; margin: 0 auto; }
@@ -240,9 +267,83 @@
     <input type="text" id="who" placeholder="ชื่อพนักงาน" maxlength="40">
   </div>
   <div class="field">
-    <div class="lb">วิธีปริ้น</div>
+    <div class="lb">การปริ้น (ตอนกดปุ่มปริ้น)</div>
+    <div class="seg" id="modeSeg">
+      <button data-v="ask">ให้เลือกทุกครั้ง</button><button data-v="normal">ปริ้นธรรมดา</button><button data-v="email">ปริ้น EMAIL</button>
+    </div>
+  </div>
+  <div class="field" id="normalBox">
+    <div class="lb">ปริ้นธรรมดาด้วย</div>
     <div class="seg" id="methodSeg">
       <button data-v="auto">อัตโนมัติ</button><button data-v="dialog">หน้าต่างปริ้น</button><button data-v="pdf">แชร์ PDF</button>
+    </div>
+  </div>
+
+  <div id="emailBox">
+    <div class="ebox">
+      <h4>ปริ้น EMAIL: ฝั่งรับ <small>(เครื่องปริ้น)</small></h4>
+      <div class="field">
+        <div class="lb">อีเมลของเครื่องปริ้น (ดูจากใบ Email Print - Instructions)</div>
+        <input type="email" id="eTo" placeholder="ตัวเลข@print.brother.com" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <div class="field two">
+        <div><div class="lb">รุ่นเครื่อง</div><input type="text" id="eModel" placeholder="DCP-T430W" maxlength="40"></div>
+        <div><div class="lb">IP เครื่อง (ในร้าน)</div><input type="text" id="eIp" placeholder="192.168.1.48" inputmode="decimal" maxlength="40"></div>
+      </div>
+      <button class="sbtn" id="eOpenWeb">เปิดหน้าตั้งค่าเครื่อง (ต้องอยู่ Wi-Fi ร้าน)</button>
+    </div>
+
+    <div class="ebox">
+      <h4>ปริ้น EMAIL: การส่ง</h4>
+      <div class="field">
+        <div class="lb">ส่งเมลด้วย</div>
+        <div class="seg" id="eViaSeg">
+          <button data-v="script">ส่งเองอัตโนมัติ</button><button data-v="app">แอปเมลในเครื่อง</button>
+        </div>
+        <div class="hint" id="eViaHint"></div>
+      </div>
+      <div class="field" id="eUrlBox">
+        <div class="lb">ลิงก์ Apps Script (ลงท้ายด้วย /exec)</div>
+        <input type="url" id="eUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <div class="lb">ไฟล์ที่แนบ</div>
+        <div class="seg" id="eFmtSeg">
+          <button data-v="pdf">PDF (แนะนำ)</button><button data-v="jpg">JPG</button>
+        </div>
+        <div class="hint" id="eFmtHint"></div>
+      </div>
+      <div class="field">
+        <div class="lb">หัวข้อเมล</div>
+        <input type="text" id="eSubj" placeholder="PPhotos" maxlength="80">
+      </div>
+    </div>
+
+    <div class="ebox">
+      <h4>ค่าที่ตั้งไว้ที่เครื่อง <small id="eSetTitle"></small></h4>
+      <div class="hint" style="margin:0 0 10px">ปริ้นผ่านเมล เครื่องจะใช้ค่าที่ตั้งไว้ใน Email Print: Print Settings เสมอ ให้เลือกตรงนี้ให้เหมือนที่เครื่อง แอปจะเตือนถ้าไม่ตรงกับกระดาษในแอป</div>
+      <div class="field two">
+        <div><div class="lb">Paper Size</div>
+          <select id="ePaper">
+            <option value="A4">A4</option><option value="Letter">Letter</option><option value="A5">A5</option><option value="A6">A6</option>
+            <option value="4x6">10 × 15 ซม. (4 × 6")</option><option value="L">8.9 × 12.7 ซม. (L)</option><option value="2L">13 × 18 ซม. (2L)</option>
+          </select></div>
+        <div><div class="lb">Output Color</div>
+          <select id="eColor"><option value="color">Color (สี)</option><option value="mono">Mono (ขาวดำ)</option></select></div>
+      </div>
+      <div class="field two">
+        <div><div class="lb">Print Quality</div>
+          <select id="eQual"><option value="normal">Normal</option><option value="best">Best</option><option value="fast">Fast</option></select></div>
+        <div class="imgOnly"><div class="lb">Paper Type</div>
+          <select id="eType"><option value="plain">Plain Paper</option><option value="inkjet">Inkjet Paper</option><option value="bp71">Brother BP71</option><option value="glossy">Other Glossy</option></select></div>
+      </div>
+      <div class="field imgOnly">
+        <div class="lb">Borderless Print</div>
+        <div class="seg" id="eBorderSeg"><button data-v="off">Off</button><button data-v="on">On</button></div>
+      </div>
+      <label class="check"><input type="checkbox" id="eBody"> ติ๊ก "Print email text and attachments" ไว้ที่เครื่อง</label>
+      <div class="paperPrev" id="ePrev"></div>
+      <div class="warnmsg" id="eWarn"></div>
     </div>
   </div>
   <div class="act">
@@ -251,8 +352,26 @@
   </div>
   <div class="hint">แตะรูปเพื่อเลือก กดหมุนได้ทีละ 90° แล้วลากเพื่อขยับ ใช้สองนิ้วถ่างหรือแถบด้านล่างเพื่อซูม<br>
     iPhone: กดปริ้นแล้วจะขึ้นหน้าแชร์ ให้เลือก "พิมพ์" (Print) และต้องตั้งขนาดกระดาษที่ตัวเครื่องปริ้นให้ตรงกับที่เลือกในแอป (iPhone เลือกขนาดเองไม่ได้)<br>
-    ตอนปริ้น เลือกเครื่อง Brother DCP-T430W ขนาดกระดาษให้ตรงกับที่ตั้งไว้ สเกล 100% และปิดหัว/ท้ายกระดาษ</div>
+    ตอนปริ้น เลือกเครื่อง Brother DCP-T430W ขนาดกระดาษให้ตรงกับที่ตั้งไว้ สเกล 100% และปิดหัว/ท้ายกระดาษ<br>
+    ปริ้น EMAIL: ปริ้นได้แม้ไม่ได้อยู่ Wi-Fi ร้าน (เครื่องต้องเปิดและต่อเน็ต) ส่งได้ไม่เกิน 10 ไฟล์ รวม 20 MB ต่อเมล</div>
 </div>
+
+<!-- เลือกวิธีปริ้นตอนกดปุ่ม -->
+<div class="sheet" id="printSheet">
+  <div class="grab"></div>
+  <h3><span id="psTitle">ปริ้น</span> <button class="closeSheet">ปิด</button></h3>
+  <div class="hint" id="psInfo" style="margin:0 0 12px"></div>
+  <button class="pick" id="psNormal"><b>🖨 ปริ้นธรรมดา</b><span id="psNormalSub"></span></button>
+  <button class="pick" id="psEmail"><b>✉ ปริ้นผ่าน EMAIL</b><span id="psEmailSub"></span></button>
+  <div id="psMail">
+    <div class="lb">1. คัดลอกอีเมลเครื่องปริ้น</div>
+    <div class="copyrow"><code id="psTo"></code><button class="sbtn" id="psCopy">คัดลอก</button></div>
+    <div class="lb">2. แชร์ไฟล์ไปแอปเมล วางอีเมลในช่อง "ถึง" แล้วกดส่ง</div>
+    <button class="pick main" id="psShare">แชร์ไฟล์ไปแอปเมล</button>
+  </div>
+  <div class="warnmsg" id="psWarn"></div>
+</div>
+<div class="toast" id="toast"></div>
 
 <!-- ช่องขนาดรูป ใช้ทั้งในเมนูกรอบและตั้งค่า -->
 <template id="sizeTpl">
@@ -293,6 +412,8 @@
 
   // ค่าทั้งหมดเก็บเป็น มม. (หน้าจอแสดงเป็น ซม.)
   const DEF = { v: SET_VER, paper: 'A4', ori: 'p', w: 64, h: 93, pad: 5, gap: 0, method: 'auto',
+                mode: 'ask', eTo: '', eModel: 'DCP-T430W', eIp: '', eVia: 'app', eUrl: '', eFmt: 'pdf', eSubj: 'PPhotos',
+                ePaper: 'A4', eColor: 'color', eQual: 'normal', eType: 'plain', eBorder: 'off', eBody: true,
                 mt: 0, mb: 0, ml: 0, mr: 0, lrSame: true, bc: '#ffffff', cut: 'none', frame: '' };
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem('pp_settings') || '{}'); } catch (e) { saved = {}; }
@@ -317,10 +438,11 @@
   function bindSeg(id, key) {
     $(id).addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
-      S[key] = b.dataset.v; setSeg(id, S[key]); save(); render();
+      S[key] = b.dataset.v; setSeg(id, S[key]); save(); render(); syncEmail();
     });
   }
   bindSeg('paperSeg', 'paper'); bindSeg('oriSeg', 'ori'); bindSeg('methodSeg', 'method'); bindSeg('cutSeg', 'cut');
+  bindSeg('modeSeg', 'mode'); bindSeg('eViaSeg', 'eVia'); bindSeg('eFmtSeg', 'eFmt'); bindSeg('eBorderSeg', 'eBorder');
 
   // ใส่ช่องขนาดรูปลงทั้งสองเมนู
   $$('.sizeBox').forEach(b => b.appendChild($('sizeTpl').content.cloneNode(true)));
@@ -339,6 +461,9 @@
     const key = S.w + 'x' + S.h;
     $$('.preset').forEach(p => { p.value = [...p.options].some(o => o.value === key) ? key : ''; });
     setSeg('paperSeg', S.paper); setSeg('oriSeg', S.ori); setSeg('methodSeg', S.method); setSeg('cutSeg', S.cut);
+    setSeg('modeSeg', S.mode); setSeg('eViaSeg', S.eVia); setSeg('eFmtSeg', S.eFmt); setSeg('eBorderSeg', S.eBorder);
+    ['eTo', 'eModel', 'eIp', 'eUrl', 'eSubj', 'ePaper', 'eColor', 'eQual', 'eType'].forEach(k => { if (document.activeElement !== $(k)) $(k).value = S[k]; });
+    $('eBody').checked = !!S.eBody;
     $('lrSame').checked = !!S.lrSame;
     $$('input[data-k=mr]').forEach(i => { i.disabled = !!S.lrSame; });
     const known = ['#ffffff', '#000000', '#f5efe6'];
@@ -347,6 +472,7 @@
     const ww = S.w - S.ml - S.mr, wh = S.h - S.mt - S.mb;
     $('winInfo').textContent = 'ช่องรูปด้านใน ' + r1(ww / 10) + ' × ' + r1(wh / 10) + ' ซม.';
     renderFrameList();
+    syncEmail();
   }
   function changed() { fixMargins(); syncInputs(); save(); render(); }
 
@@ -373,6 +499,67 @@
     S.bc = b.dataset.c; changed();
   });
   $('bcPick').addEventListener('input', e => { S.bc = e.target.value; changed(); });
+
+  // ---------- ปริ้น EMAIL: ตั้งค่า ----------
+  const PRN_PAPER = { A4: [210, 297], Letter: [216, 279], A5: [148, 210], A6: [105, 148], '4x6': [102, 152], L: [89, 127], '2L': [127, 178] };
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  ['eTo', 'eModel', 'eIp', 'eUrl', 'eSubj'].forEach(k => $(k).addEventListener('change', e => { S[k] = e.target.value.trim(); e.target.value = S[k]; save(); syncEmail(); }));
+  ['ePaper', 'eColor', 'eQual', 'eType'].forEach(k => $(k).addEventListener('change', e => { S[k] = e.target.value; save(); syncEmail(); }));
+  $('eBody').addEventListener('change', e => { S.eBody = e.target.checked; save(); syncEmail(); });
+  $('eOpenWeb').onclick = () => {
+    const ip = S.eIp || $('eIp').value.trim();
+    if (!ip) { alert('ใส่ IP เครื่องก่อน (ดูจากใบ Email Print - Instructions)'); return; }
+    window.open('http://' + ip.replace(/^https?:\/\//, ''), '_blank');
+  };
+  function scriptUrl() { return (S.eUrl || cfg.LOG_URL || '').trim(); }
+
+  // ปัญหาที่ต้องแก้ก่อนส่ง (block) และข้อควรระวัง (warn)
+  function emailProblems() {
+    const block = [], warn = [];
+    if (!S.eTo) block.push('ยังไม่ได้ใส่อีเมลของเครื่องปริ้น');
+    else if (!EMAIL_RE.test(S.eTo)) block.push('อีเมลเครื่องปริ้นไม่ถูกต้อง');
+    else if (!/@print\.brother\.com$/i.test(S.eTo)) warn.push('อีเมลไม่ได้ลงท้ายด้วย @print.brother.com ตรวจอีกครั้ง');
+    if (S.eVia === 'script' && !/^https:\/\/script\.google(usercontent)?\.com\//.test(scriptUrl())) block.push('ส่งเองอัตโนมัติต้องใส่ลิงก์ Apps Script ก่อน');
+    if (S.ePaper !== S.paper) warn.push('เครื่องตั้งกระดาษ ' + S.ePaper + ' แต่แอปใช้ ' + S.paper + ' รูปจะถูกย่อ/ขยาย ขนาดไม่ตรง ให้แก้ที่เครื่องหรือในแอปให้ตรงกัน');
+    if (S.eFmt === 'jpg' && S.eBorder === 'on') warn.push('Borderless On เครื่องจะขยายรูปให้ล้นขอบ ขนาดเพี้ยน ควรตั้ง Off');
+    if (S.eFmt === 'jpg') warn.push('JPG: เครื่องจะย่อให้พอดีกระดาษเอง ขนาดอาจคลาดเล็กน้อย ถ้าต้องการขนาดตรงใช้ PDF');
+    if (S.eBody) warn.push('ติ๊ก "Print email text and attachments" ไว้ เครื่องอาจปริ้นหน้าข้อความเมลเพิ่ม 1 แผ่น เอาติ๊กออกที่เครื่องจะประหยัดกระดาษ');
+    if (S.eColor === 'mono') warn.push('เครื่องตั้งเป็นขาวดำ รูปจะออกขาวดำ');
+    return { block, warn };
+  }
+  function paperSvg(PW, PH, cells, k, bad) {
+    const w = PW * k, h = PH * k;
+    let r = '';
+    cells.forEach(c => { r += '<rect x="' + (c.x * k).toFixed(1) + '" y="' + (c.y * k).toFixed(1) + '" width="' + (S.w * k).toFixed(1) + '" height="' + (S.h * k).toFixed(1) + '" fill="#a5d8ff" stroke="#1c7ed6" stroke-width=".6"/>'; });
+    return '<svg width="' + (w + 2).toFixed(0) + '" height="' + (h + 2).toFixed(0) + '" viewBox="-1 -1 ' + (w + 2).toFixed(1) + ' ' + (h + 2).toFixed(1) + '">' +
+      '<rect x="0" y="0" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" fill="#fff" stroke="' + (bad ? '#c92a2a' : '#495057') + '" stroke-width="1.2"' + (bad ? ' stroke-dasharray="4 3"' : '') + '/>' + r + '</svg>';
+  }
+  function syncEmail() {
+    if (!$('emailBox')) return;
+    $('normalBox').style.display = S.mode === 'email' ? 'none' : '';
+    $('emailBox').style.display = S.mode === 'normal' ? 'none' : '';
+    $('eUrlBox').style.display = S.eVia === 'script' ? '' : 'none';
+    $$('.imgOnly').forEach(e => { e.style.display = S.eFmt === 'jpg' ? '' : 'none'; });
+    $('eSetTitle').textContent = S.eFmt === 'jpg' ? '· หมวด Images (JPG)' : '· หมวด Documents (PDF)';
+    $('eViaHint').textContent = S.eVia === 'script'
+      ? 'กดปริ้นแล้วส่งเมลให้เองทันทีผ่าน Apps Script (ต้องติดตั้งครั้งเดียว ดู README)'
+      : 'แอปจะเปิดหน้าแชร์ ให้เลือกแอปเมล วางอีเมลเครื่องปริ้นในช่อง "ถึง" แล้วกดส่ง';
+    $('eFmtHint').textContent = S.eFmt === 'pdf'
+      ? 'ไฟล์เดียวทุกแผ่น ขนาดหน้าเท่ากระดาษจริง เครื่องปริ้นขนาด 100%'
+      : 'แยกไฟล์ละ 1 แผ่น (ไม่เกิน 10 ไฟล์ต่อเมล)';
+    // รูปกระดาษ: ในแอป เทียบ ที่ตั้งไว้ที่เครื่อง (สเกลเดียวกัน)
+    const L = layout(), k = 120 / 297;
+    const n = Math.min(L.per, photos.length || L.per), cells = [];
+    for (let i = 0; i < n; i++) cells.push(cardPos(L, i));
+    let [pa, pb] = PRN_PAPER[S.ePaper] || PRN_PAPER.A4;
+    const PPW = S.ori === 'l' ? pb : pa, PPH = S.ori === 'l' ? pa : pb;
+    const bad = S.ePaper !== S.paper;
+    $('ePrev').innerHTML =
+      '<figure>' + paperSvg(L.PW, L.PH, cells, k, false) + '<figcaption>ในแอป<br>' + S.paper + (S.ori === 'l' ? ' แนวนอน' : '') + ' · ' + L.per + ' รูป/แผ่น<br>' + r1(L.PW / 10) + ' × ' + r1(L.PH / 10) + ' ซม.</figcaption></figure>' +
+      '<figure>' + paperSvg(PPW, PPH, [], k, bad) + '<figcaption' + (bad ? ' class="bad"' : '') + '>ที่เครื่อง<br>' + S.ePaper + (bad ? ' ✗ ไม่ตรง' : ' ✓ ตรงกัน') + '<br>' + r1(PPW / 10) + ' × ' + r1(PPH / 10) + ' ซม.</figcaption></figure>';
+    const pr = emailProblems();
+    $('eWarn').innerHTML = pr.block.concat(pr.warn).map(t => '• ' + t).join('<br>');
+  }
 
   $('who').value = localStorage.getItem('pp_who') || '';
   $('who').addEventListener('change', e => localStorage.setItem('pp_who', e.target.value.trim()));
@@ -734,7 +921,8 @@
   function method() { return S.method === 'dialog' || S.method === 'pdf' ? S.method : (IS_IOS ? 'pdf' : 'dialog'); }
 
   function sendLog(kind, pages, how) {
-    if (!cfg.LOG_URL) return;
+    const LOG_URL = scriptUrl();
+    if (!LOG_URL) return;
     const L = layout();
     const body = JSON.stringify({
       key: cfg.LOG_KEY || '', kind, how,
@@ -745,9 +933,9 @@
     });
     // ส่งแบบไม่รอผล ไม่หน่วงการปริ้น
     try {
-      if (navigator.sendBeacon && navigator.sendBeacon(cfg.LOG_URL, new Blob([body], { type: 'text/plain;charset=utf-8' }))) return;
+      if (navigator.sendBeacon && navigator.sendBeacon(LOG_URL, new Blob([body], { type: 'text/plain;charset=utf-8' }))) return;
     } catch (e) { /* ใช้ fetch แทน */ }
-    fetch(cfg.LOG_URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body }).catch(() => {});
+    fetch(LOG_URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body }).catch(() => {});
   }
 
   function clearSel() {
@@ -891,13 +1079,147 @@
     testMode = false;
     if (!photos.length) { alert('ยังไม่ได้เพิ่มรูป'); return; }
     if (!layout().per) { alert('รูปใหญ่เกินกระดาษ'); return; }
-    doPrint('photos');
+    startPrint('photos');
   };
-  $('test').onclick = () => {
+  $('test').onclick = () => { closeSheets(); startPrint('test'); };
+
+  // ---------- เลือกวิธีปริ้น: ธรรมดา / EMAIL ----------
+  let psKind = 'photos', busy = false;
+  function startPrint(kind) {
+    testMode = false;
+    if (S.mode === 'normal') { printNormal(kind); return; }
+    if (S.mode === 'email' && S.eVia === 'script') { emailScript(kind); return; }
+    openPrintSheet(kind);
+  }
+  function printNormal(kind) {
     closeSheets();
-    if (method() === 'dialog') { testMode = true; render(); }
-    doPrint('test');
+    if (kind === 'test' && method() === 'dialog') { testMode = true; render(); }
+    doPrint(kind);
+  }
+  function openPrintSheet(kind) {
+    psKind = kind;
+    const L = layout(), pages = kind === 'test' ? 1 : pageCount(L);
+    $('psTitle').textContent = kind === 'test' ? 'ปริ้นหน้าทดสอบขอบ' : 'ปริ้น';
+    $('psInfo').textContent = kind === 'test' ? 'กระดาษ ' + S.paper + ' · 1 แผ่น'
+      : photos.length + ' รูป · ' + S.paper + (S.ori === 'l' ? ' แนวนอน' : '') + ' · ' + pages + ' แผ่น';
+    $('psNormal').style.display = S.mode === 'email' ? 'none' : '';
+    $('psNormalSub').textContent = method() === 'dialog' ? 'เปิดหน้าต่างปริ้นของเครื่องนี้ เลือก Brother' : 'แชร์ PDF แล้วเลือก "พิมพ์"';
+    $('psEmail').style.display = '';
+    $('psEmailSub').textContent = S.eTo
+      ? 'ส่งไป ' + S.eTo + ' · ' + S.eFmt.toUpperCase() + ' · ' + (S.eVia === 'script' ? 'ส่งเองอัตโนมัติ' : 'ผ่านแอปเมล') + ' · เครื่องตั้ง ' + S.ePaper
+      : 'ยังไม่ได้ใส่อีเมลเครื่องปริ้น แตะเพื่อไปตั้งค่า';
+    $('psTo').textContent = S.eTo;
+    const showMail = S.mode === 'email' && S.eVia === 'app';
+    $('psMail').classList.toggle('show', showMail);
+    if (showMail) $('psEmail').style.display = 'none';
+    const pr = emailProblems();
+    $('psWarn').innerHTML = S.mode === 'normal' ? '' : pr.block.concat(pr.warn.filter(t => /กระดาษ|ขาวดำ/.test(t))).map(t => '• ' + t).join('<br>');
+    openSheet('printSheet');
+  }
+  $('psNormal').onclick = () => printNormal(psKind);
+  $('psEmail').onclick = () => {
+    if (emailProblems().block.length) { openSheet('setSheet'); setTimeout(() => $('emailBox').scrollIntoView({ block: 'start', behavior: 'smooth' }), 250); return; }
+    if (S.eVia === 'script') { emailScript(psKind); return; }
+    $('psEmail').style.display = 'none'; $('psNormal').style.display = 'none';
+    $('psMail').classList.add('show');
   };
+  $('psCopy').onclick = () => copyText(S.eTo);
+  $('psShare').onclick = () => emailApp(psKind);
+
+  function toast(msg, ms, err) {
+    const t = $('toast'); clearTimeout(toast.t);
+    t.textContent = msg; t.classList.toggle('err', !!err); t.classList.add('show');
+    if (ms !== 0) toast.t = setTimeout(() => t.classList.remove('show'), ms || 3500);
+  }
+  function copyText(txt) {
+    const ok = () => toast('คัดลอกแล้ว: ' + txt);
+    const old = () => {
+      const ta = document.createElement('textarea'); ta.value = txt; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, txt.length);
+      try { document.execCommand('copy'); ok(); } catch (e) { prompt('คัดลอกอีเมลนี้', txt); }
+      ta.remove();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, old); else old();
+  }
+
+  // สร้างไฟล์แนบ (sync ทั้งหมด เพื่อให้หน้าแชร์ของ iPhone เปิดได้)
+  const MAIL_MAX = 20 * 1024 * 1024;   // เครื่อง Brother รับได้ไม่เกิน 10 ไฟล์ รวม 20 MB ต่อเมล
+  function mailFiles(kind) {
+    const L = layout(), pages = kind === 'test' ? 1 : pageCount(L);
+    const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+    const base = 'PPhotos-' + (kind === 'test' ? 'test-' : '') + S.paper + '-' + stamp;
+    let files;
+    if (S.eFmt === 'jpg') {
+      if (pages > 10) throw new Error('JPG ส่งได้ไม่เกิน 10 แผ่นต่อครั้ง (ตอนนี้ ' + pages + ' แผ่น) ใช้ PDF แทน');
+      files = [];
+      for (let pg = 0; pg < pages; pg++) {
+        const c = drawPage(L, pg, kind);
+        const bytes = b64ToBytes(c.toDataURL('image/jpeg', 0.9).split(',')[1]);
+        c.width = c.height = 0;
+        files.push(new File([bytes], base + (pages > 1 ? '-' + (pg + 1) : '') + '.jpg', { type: 'image/jpeg' }));
+      }
+    } else {
+      files = [new File([makePdf(kind, L, pages)], base + '.pdf', { type: 'application/pdf' })];
+    }
+    const total = files.reduce((a, f) => a + f.size, 0);
+    if (total > MAIL_MAX) throw new Error('ไฟล์ใหญ่ ' + (total / 1048576).toFixed(1) + ' MB เกิน 20 MB ที่เครื่องรับได้ ลองแบ่งปริ้นทีละน้อยลง');
+    return { files, pages };
+  }
+
+  // แบบ 1: แชร์ไฟล์ไปแอปเมลในเครื่อง
+  function emailApp(kind) {
+    let r;
+    try { r = mailFiles(kind); } catch (e) { alert(e.message); return; }
+    clearSel();
+    sendLog(kind, r.pages, 'email-app');
+    if (navigator.canShare && navigator.canShare({ files: r.files })) {
+      // ไม่ใส่ text เพราะจะไปอยู่ในเนื้อเมลแล้วเครื่องปริ้นออกมาด้วย
+      navigator.share({ files: r.files, title: S.eSubj || 'PPhotos' })
+        .then(() => { closeSheets(); toast('ถ้าส่งเมลแล้ว เครื่องจะเริ่มปริ้นภายในประมาณ 1–2 นาที', 5000); })
+        .catch(err => { if (err && err.name !== 'AbortError') downloadAndMail(r.files); });
+    } else {
+      downloadAndMail(r.files);
+    }
+  }
+  function downloadAndMail(files) {
+    files.forEach(f => {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    });
+    toast('ดาวน์โหลดไฟล์แล้ว แนบไฟล์ในเมลที่เปิดขึ้นแล้วกดส่ง', 7000);
+    setTimeout(() => { location.href = 'mailto:' + encodeURIComponent(S.eTo).replace('%40', '@') + '?subject=' + encodeURIComponent(S.eSubj || 'PPhotos'); }, 400);
+  }
+
+  // แบบ 2: ส่งเองอัตโนมัติผ่าน Apps Script (MailApp)
+  function blobB64(b) {
+    return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = () => rej(fr.error); fr.readAsDataURL(b); });
+  }
+  async function emailScript(kind) {
+    if (busy) return;
+    const pr = emailProblems();
+    if (pr.block.length) { alert(pr.block.join('\n')); openSheet('setSheet'); return; }
+    busy = true; closeSheets(); clearSel();
+    try {
+      toast('กำลังเตรียมไฟล์...', 0);
+      await new Promise(r => setTimeout(r, 50));
+      const r = mailFiles(kind);
+      toast('กำลังส่งไปที่เครื่องปริ้น...', 0);
+      const files = [];
+      for (const f of r.files) files.push({ name: f.name, mime: f.type, data: await blobB64(f) });
+      const res = await fetch(scriptUrl(), {
+        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ key: cfg.LOG_KEY || '', action: 'email', to: S.eTo, subject: S.eSubj || 'PPhotos', files })
+      });
+      const j = await res.json().catch(() => ({ ok: false, error: 'Apps Script ตอบกลับไม่ถูกต้อง (ติดตั้งเวอร์ชันใหม่หรือยัง?)' }));
+      if (!j.ok) throw new Error(j.error || 'ส่งไม่สำเร็จ');
+      sendLog(kind, r.pages, 'email');
+      toast('ส่งแล้ว ✓ ' + r.pages + ' แผ่น เครื่องจะเริ่มปริ้นภายในประมาณ 1–2 นาที', 6000);
+    } catch (e) {
+      console.error(e);
+      toast('ส่งไม่สำเร็จ: ' + e.message, 8000, true);
+    } finally { busy = false; }
+  }
   window.addEventListener('afterprint', () => { if (testMode) { testMode = false; render(); } });
 
   // ---------- เมนูกรอบ / ตั้งค่า ----------
